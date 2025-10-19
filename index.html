@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dynamic One-Hot Encoder — Nahiar Abeer</title>
+<style>
+  body { background:#0f172a; color:#e6eef8; font-family:system-ui; padding:24px; }
+  h1 { font-size:22px; margin-bottom:10px; }
+  input, textarea, button {
+    background:#10203a; color:#dbeafe; border:1px solid rgba(255,255,255,0.1);
+    border-radius:8px; padding:10px; font-size:14px;
+  }
+  button { cursor:pointer; margin-left:8px; }
+  button:hover { background:#1e2d4f; }
+  .vocab, .matrix { margin-top:20px; }
+  table { border-collapse:collapse; width:100%; margin-top:10px; }
+  th, td {
+    border:1px solid rgba(255,255,255,0.1);
+    text-align:center; padding:6px 8px;
+  }
+  th { background:#16213d; }
+  td.one { background:linear-gradient(90deg,#ff7a7a,#ffb86b); color:#081020; font-weight:bold; }
+  td.zero { background:rgba(255,255,255,0.02); color:#8fa6d0; }
+  .vocab-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .vocab-item {
+    background:rgba(255,255,255,0.05); padding:6px 10px; border-radius:8px;
+    cursor:pointer; transition:0.2s;
+  }
+  .vocab-item:hover { background:rgba(255,255,255,0.1); }
+  .note { color:#9fb0d8; font-size:13px; margin-top:6px; }
+</style>
+</head>
+<body>
+
+<h1>Dynamic One-Hot Encoder (max 40 words)</h1>
+<textarea id="sentence" rows="3" cols="80" placeholder="Enter your sentence here..."></textarea>
+<br>
+<button id="generate">Generate One-Hot Encoding</button>
+<p class="note">Hint: It only considers first 40 words and ignores punctuation.</p>
+
+<div class="vocab">
+  <h3>Vocabulary:</h3>
+  <div id="vocabList" class="vocab-list"></div>
+</div>
+
+<div class="matrix">
+  <h3>One-Hot Matrix:</h3>
+  <div id="matrixWrap"></div>
+</div>
+
+<script>
+function cleanAndSplit(text) {
+  return text.toLowerCase()
+             .replace(/[^\w\s]/g, '')
+             .split(/\s+/)
+             .filter(Boolean)
+             .slice(0, 40);
+}
+
+function buildOneHot(words) {
+  const vocab = [...new Set(words)].sort();
+  const matrix = words.map(w => vocab.map(v => (w === v ? 1 : 0)));
+  return { vocab, matrix };
+}
+
+function renderVocab(vocab) {
+  const div = document.getElementById('vocabList');
+  div.innerHTML = '';
+  vocab.forEach((w,i) => {
+    const el = document.createElement('div');
+    el.className = 'vocab-item';
+    el.textContent = `${i+1}. ${w}`;
+    el.onclick = () => highlightColumn(i);
+    div.appendChild(el);
+  });
+}
+
+function renderMatrix(words, vocab, matrix) {
+  const wrap = document.getElementById('matrixWrap');
+  wrap.innerHTML = '';
+  if (words.length === 0) return;
+
+  const table = document.createElement('table');
+  const thead = document.createElement('thead');
+  const trh = document.createElement('tr');
+  const th = document.createElement('th');
+  th.textContent = 'Word ▼ / Vocab ▶';
+  trh.appendChild(th);
+  vocab.forEach(v => {
+    const thv = document.createElement('th');
+    thv.textContent = v;
+    trh.appendChild(thv);
+  });
+  thead.appendChild(trh);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  matrix.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    const tdw = document.createElement('td');
+    tdw.textContent = `${i+1}. ${words[i]}`;
+    tr.appendChild(tdw);
+    row.forEach(val => {
+      const td = document.createElement('td');
+      td.className = val ? 'one' : 'zero';
+      td.textContent = val ? '1' : '';
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+}
+
+function highlightColumn(colIndex) {
+  const rows = document.querySelectorAll('#matrixWrap table tr');
+  rows.forEach((tr, i) => {
+    const tds = tr.querySelectorAll('td, th');
+    tds.forEach((td, j) => {
+      td.style.outline = (j === colIndex + 1) ? '2px solid #ffb86b' : '';
+    });
+  });
+}
+
+document.getElementById('generate').onclick = function() {
+  const text = document.getElementById('sentence').value;
+  const words = cleanAndSplit(text);
+  const { vocab, matrix } = buildOneHot(words);
+  renderVocab(vocab);
+  renderMatrix(words, vocab, matrix);
+};
+</script>
+</body>
+</html>
